@@ -1,0 +1,7 @@
+*.vsix
+.vscode/
+.git/
+.gitignore
+__pycache__/
+*.pyc
+PUBLISHING.md

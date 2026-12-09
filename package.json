@@ -1,0 +1,214 @@
+{
+  "name": "korvet-basics",
+  "displayName": "Korvet BASIC",
+  "description": "Подсветка и запуск .bas программ для Корвет ПК8020 в эмуляторе emu80 (MCP)",
+  "version": "0.4.1",
+  "publisher": "panty",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pantyushkin/korvet-basics"
+  },
+  "license": "MIT",
+  "activationEvents": [
+    "onLanguage:korvet-basics",
+    "onCommand:korvet.runFile",
+    "onCommand:korvet.connect",
+    "onCommand:korvet.showScreen",
+    "onCommand:korvet.reset",
+    "onCommand:korvet.toggleComment",
+    "onCommand:korvet.uploadMem",
+    "onCommand:korvet.uploadMemNoReset"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "configurationDefaults": {
+      "editor.tokenColorCustomizations": {
+        "textMateRules": [
+          {
+            "scope": [
+              "constant.numeric.line.korvet"
+            ],
+            "settings": {
+              "foreground": "#00B0E8"
+            }
+          },
+          {
+            "scope": [
+              "comment.line.rem.korvet"
+            ],
+            "settings": {
+              "foreground": "#008000"
+            }
+          },
+          {
+            "scope": [
+              "comment.line.apostrophe.korvet"
+            ],
+            "settings": {
+              "foreground": "#808080"
+            }
+          },
+          {
+            "scope": [
+              "keyword.control.korvet",
+              "keyword.other.korvet",
+              "keyword.operator.logical.korvet"
+            ],
+            "settings": {
+              "foreground": "#0000FF"
+            }
+          },
+          {
+            "scope": "string.quoted.double.korvet",
+            "settings": {
+              "foreground": "#A31515"
+            }
+          }
+        ]
+      }
+    },
+    "languages": [
+      {
+        "id": "korvet-basics",
+        "aliases": [
+          "Korvet BASIC",
+          "korvet-basics"
+        ],
+        "extensions": [
+          ".bas"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "korvet-basics",
+        "scopeName": "source.korvet-basics",
+        "path": "./syntaxes/korvet-basics.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "korvet.runFile",
+        "title": "Korvet: запустить .bas в эмуляторе",
+        "icon": "$(play)"
+      },
+      {
+        "command": "korvet.connect",
+        "title": "Korvet: подключиться к эмулятору"
+      },
+      {
+        "command": "korvet.showScreen",
+        "title": "Korvet: показать экран эмулятора"
+      },
+      {
+        "command": "korvet.reset",
+        "title": "Korvet: сброс эмулятора (fast)"
+      },
+      {
+        "command": "korvet.toggleComment",
+        "title": "Korvet: комментировать/раскомментировать строку (')"
+      },
+      {
+        "command": "korvet.uploadMem",
+        "title": "Korvet: загрузить в ОЗУ (быстро, со сбросом)",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "korvet.uploadMemNoReset",
+        "title": "Korvet: загрузить в ОЗУ (быстро, без сброса)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "korvet.runFile",
+        "key": "ctrl+alt+r",
+        "when": "editorLangId == korvet-basics || resourceExtname == .bas"
+      },
+      {
+        "command": "korvet.toggleComment",
+        "key": "ctrl+/",
+        "when": "editorTextFocus && editorLangId == korvet-basics"
+      },
+      {
+        "command": "korvet.uploadMem",
+        "key": "ctrl+alt+u",
+        "when": "editorLangId == korvet-basics || resourceExtname == .bas"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "korvet.runFile",
+          "group": "navigation",
+          "when": "resourceExtname == .bas"
+        },
+        {
+          "command": "korvet.uploadMem",
+          "group": "navigation",
+          "when": "resourceExtname == .bas"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "korvet.runFile",
+          "group": "korvet",
+          "when": "editorLangId == korvet-basics || resourceExtname == .bas"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "korvet.runFile"
+        },
+        {
+          "command": "korvet.uploadMem"
+        },
+        {
+          "command": "korvet.uploadMemNoReset"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Korvet BASIC",
+      "properties": {
+        "korvet.mcpUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:19781/mcp",
+          "description": "URL MCP-сервера emu80"
+        },
+        "korvet.autoSpawn": {
+          "type": "boolean",
+          "default": true,
+          "description": "Автоматически запускать эмулятор, если MCP недоступен"
+        },
+        "korvet.wslDistro": {
+          "type": "string",
+          "default": "Ubuntu-26.04",
+          "description": "Имя дистрибутива WSL для запуска эмулятора"
+        },
+        "korvet.emuCwd": {
+          "type": "string",
+          "default": "~/emu80",
+          "description": "Каталог запуска эмулятора в WSL"
+        },
+        "korvet.emuLog": {
+          "type": "string",
+          "default": "/tmp/emu80.log",
+          "description": "Лог эмулятора в WSL"
+        },
+        "korvet.chunkSize": {
+          "type": "integer",
+          "default": 1200,
+          "description": "Размер порции текста для kbd_text"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Korvet BASIC",
+  "scopeName": "source.korvet-basics",
+  "patterns": [
+    {
+      "include": "#comment-apostrophe"
+    },
+    {
+      "include": "#comment-rem"
+    },
+    {
+      "include": "#line-number"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#keyword-control"
+    },
+    {
+      "include": "#keyword-command"
+    },
+    {
+      "include": "#keyword-operator"
+    },
+    {
+      "include": "#function-dollar"
+    },
+    {
+      "include": "#function-builtin"
+    },
+    {
+      "include": "#hex-number"
+    },
+    {
+      "include": "#number"
+    },
+    {
+      "include": "#operator"
+    }
+  ],
+  "repository": {
+    "comment-apostrophe": {
+      "match": "^\\s*'.*$",
+      "name": "comment.line.apostrophe.korvet"
+    },
+    "comment-rem": {
+      "match": "(?i)\\bREM\\b.*$",
+      "name": "comment.line.rem.korvet"
+    },
+    "line-number": {
+      "match": "^\\s*\\d+",
+      "name": "constant.numeric.line.korvet"
+    },
+    "string": {
+      "match": "\"(?:[^\"]|\"\")*\"",
+      "name": "string.quoted.double.korvet"
+    },
+    "keyword-control": {
+      "match": "(?i)\\b(?:IF|THEN|ELSE|GOTO|GOSUB|RETURN|FOR|TO|STEP|NEXT|ON|END|STOP|RUN|LIST|NEW|CONT|DIM|DATA|READ|RESTORE|LET|DEFUSR|CLEAR)\\b",
+      "name": "keyword.control.korvet"
+    },
+    "keyword-command": {
+      "match": "(?i)\\b(?:PRINT|INPUT|USING|CLS|PCLS|LOCATE|LINE|PAINT|CIRCLE|PSET|SCREEN|BEEP|POKE|SWAP|OUT|INP)\\b",
+      "name": "keyword.other.korvet"
+    },
+    "keyword-operator": {
+      "match": "(?i)\\b(?:AND|OR|NOT|XOR)\\b",
+      "name": "keyword.operator.logical.korvet"
+    },
+    "function-dollar": {
+      "match": "(?i)\\b(?:CHR|MID|LEFT|RIGHT|STR|INKEY|HEX|OCT|STRING)\\$",
+      "name": "support.function.string.korvet"
+    },
+    "function-builtin": {
+      "match": "(?i)\\b(?:LEN|VAL|ASC|RND|INT|ABS|SGN|SIN|COS|TAN|ATN|LOG|EXP|SQR|POS|PEEK|USR|SPC|TAB|FRE|FIX)\\b",
+      "name": "support.function.korvet"
+    },
+    "hex-number": {
+      "match": "(?i)&H[0-9A-F]+",
+      "name": "constant.numeric.hex.korvet"
+    },
+    "number": {
+      "match": "\\b\\d+(?:\\.\\d+)?\\b",
+      "name": "constant.numeric.korvet"
+    },
+    "operator": {
+      "match": "<>|<=|>=|[-+*/^<>=]",
+      "name": "keyword.operator.arithmetic.korvet"
+    }
+  }
+}

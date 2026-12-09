@@ -1,0 +1,81 @@
+{
+  // Ctrl+Shift+B запускает run_bas.py из корня этого репозитория.
+  //
+  // Путь в windows-задачах уже указан для рекомендованного места распаковки
+  // (INSTALL.md, раздел 0: C:\dev\korvet-basics → /mnt/c/dev/korvet-basics).
+  // Распаковали в другое место — поменяйте его в двух местах ниже.
+  //   Узнать свой путь для WSL:  wslpath -u 'C:\где\лежит\korvet-basics'
+  //
+  // Если в WSL несколько дистрибутивов и нужен не первый по умолчанию,
+  // добавьте в windows-задаче перед "--":  "-d", "имя-дистрибутива",
+  //   имя смотрите в PowerShell:  wsl -l -q
+  //
+  // На Linux / в WSL Remote задача использует ${workspaceFolder} и
+  // редактировать её не нужно.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Korvet: запустить .bas в эмуляторе",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/run_bas.py",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "wsl.exe",
+        "args": [
+          "--",
+          "python3",
+          "/mnt/c/dev/korvet-basics/run_bas.py",
+          "${file}"
+        ]
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Korvet: запустить со скриншотом",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/run_bas.py",
+        "${file}",
+        "--screenshot"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "wsl.exe",
+        "args": [
+          "--",
+          "python3",
+          "/mnt/c/dev/korvet-basics/run_bas.py",
+          "${file}",
+          "--screenshot"
+        ]
+      },
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    }
+  ]
+}

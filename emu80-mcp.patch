@@ -1,0 +1,218 @@
+diff --git a/src/SoundMixer.cpp b/src/SoundMixer.cpp
+index ad3c48e..9ea1828 100644
+--- a/src/SoundMixer.cpp
++++ b/src/SoundMixer.cpp
+@@ -78,6 +78,34 @@ void SoundMixer::toggleMute()
+ }
+ 
+ 
++bool SoundMixer::setProperty(const string& propertyName, const EmuValuesList& values)
++{
++    if (ActiveDevice::setProperty(propertyName, values))
++        return true;
++
++    if (propertyName == "muted") {
++        if (values[0].asString() == "yes" || values[0].asString() == "no") {
++            m_muted = values[0].asString() == "yes";
++            return true;
++        }
++    }
++    return false;
++}
++
++
++string SoundMixer::getPropertyStringValue(const string& propertyName)
++{
++    string res = ActiveDevice::getPropertyStringValue(propertyName);
++    if (res != "")
++        return res;
++
++    if (propertyName == "muted")
++        return m_muted ? "yes" : "no";
++
++    return "";
++}
++
++
+ void SoundMixer::setVolume(int volume)
+ {
+     if (volume < 1 || volume > 7)
+diff --git a/src/SoundMixer.h b/src/SoundMixer.h
+index 586bebc..f208a0b 100644
+--- a/src/SoundMixer.h
++++ b/src/SoundMixer.h
+@@ -110,6 +110,10 @@ class SoundMixer : public ActiveDevice
+         // переключает беззвучный режим
+         void toggleMute();
+ 
++        // свойства конфигурации: muted (эквивалент Alt+M)
++        bool setProperty(const std::string& propertyName, const EmuValuesList& values) override;
++        std::string getPropertyStringValue(const std::string& propertyName) override;
++
+         // устанавливает громкость (1-5, 5 - max)
+         void setVolume(int volume);
+ 
+diff --git a/src/mcp/McpServer.cpp b/src/mcp/McpServer.cpp
+index 37453c9..2b00954 100644
+--- a/src/mcp/McpServer.cpp
++++ b/src/mcp/McpServer.cpp
+@@ -1438,10 +1438,20 @@ namespace
+     // ================================================================
+     // Tool: emu_reset
+     // ================================================================
+-    json Tool_EmuReset(const json& /*args*/)
++    json Tool_EmuReset(const json& args)
+     {
++        std::string mode = "fast";
++        if (args.contains("mode") && !args["mode"].is_null()) {
++            if (!args["mode"].is_string())
++                throw std::runtime_error("mode (string) must be \"fast\" or \"cold\"");
++            mode = args["mode"].get<std::string>();
++            if (mode != "fast" && mode != "cold")
++                throw std::runtime_error("invalid mode (expected fast|cold)");
++        }
++
+         json        result;
+         std::string err;
++        result["mode"] = mode;
+ 
+         const bool ok = mcp::Run([&]
+         {
+@@ -1450,7 +1460,10 @@ namespace
+             Cpu8080Compatible* cpu = dynamic_cast<Cpu8080Compatible*>(p->getCpu());
+             if (!cpu) { err = "CPU is not available"; return; }
+ 
+-            p->reset();
++            if (mode == "cold")
++                p->reset();
++            else
++                p->sysReq(SR_RESET); // hot reset (Alt+F11): reset + fast-forward boot ticks
+             result["reset"]   = true;
+             result["breaked"] = g_emulation->isDebuggerActive();
+             result["pc"]      = Hex(cpu->getPC());
+@@ -1497,6 +1510,69 @@ namespace
+         return result;
+     }
+ 
++    // ================================================================
++    // Tool: emu_set_property
++    // ================================================================
++    json Tool_EmuSetProperty(const json& args)
++    {
++        if (!args.contains("object") || !args["object"].is_string())
++            throw std::runtime_error("object (string) is required");
++        if (!args.contains("property") || !args["property"].is_string())
++            throw std::runtime_error("property (string) is required");
++        if (!args.contains("value") || !args["value"].is_string())
++            throw std::runtime_error("value (string) is required");
++
++        std::string obj   = args["object"].get<std::string>();
++        std::string prop  = args["property"].get<std::string>();
++        std::string value = args["value"].get<std::string>();
++
++        json        result;
++        std::string err;
++
++        const bool ok = mcp::Run([&] {
++            result["object"]   = obj;
++            result["property"] = prop;
++            if (!emuSetPropertyValue(obj, prop, value))
++                err = "set property failed: " + obj + "." + prop + " = " + value;
++            else
++                result["value"] = value;
++        });
++
++        if (!ok) throw std::runtime_error("emulator main thread is not ready");
++        if (!err.empty()) throw std::runtime_error(err);
++        return result;
++    }
++
++    // ================================================================
++    // Tool: emu_get_property
++    // ================================================================
++    json Tool_EmuGetProperty(const json& args)
++    {
++        if (!args.contains("object") || !args["object"].is_string())
++            throw std::runtime_error("object (string) is required");
++        if (!args.contains("property") || !args["property"].is_string())
++            throw std::runtime_error("property (string) is required");
++
++        std::string obj  = args["object"].get<std::string>();
++        std::string prop = args["property"].get<std::string>();
++
++        json        result;
++        std::string err;
++        std::string value;
++
++        const bool ok = mcp::Run([&] {
++            value = emuGetPropertyValue(obj, prop);
++            result["object"]   = obj;
++            result["property"] = prop;
++            result["value"]    = value;
++            result["found"]    = !value.empty();
++        });
++
++        if (!ok) throw std::runtime_error("emulator main thread is not ready");
++        if (!err.empty()) throw std::runtime_error(err);
++        return result;
++    }
++
+     // ================================================================
+     // Tool: bp_list
+     // ================================================================
+@@ -2186,9 +2262,13 @@ namespace
+ 
+         tools.push_back({
+             "emu_reset",
+-            "Reset the emulated machine (cold reset). Returns post-reset state "
+-            "and the PC at the reset vector.",
+-            json{ { "type", "object" }, { "properties", json::object() } },
++            "Reset the emulated machine. mode \"fast\" (default) = the emulator's "
++            "hot reset (Alt+F11): reset plus fast-forwarded boot sequence, ready "
++            "almost instantly. mode \"cold\" = plain hardware reset with normal "
++            "real-time boot. Returns post-reset state and the PC at the reset vector.",
++            json{ { "type", "object" }, { "properties", {
++                { "mode", { { "type", "string" }, { "enum", json::array({ "fast", "cold" }) }, { "description", "reset mode (default fast)" } } },
++            }}},
+             &Tool_EmuReset
+         });
+ 
+@@ -2207,6 +2287,38 @@ namespace
+             &Tool_SwitchPlatform
+         });
+ 
++        tools.push_back({
++            "emu_set_property",
++            "Set a configuration property on any emulator object, e.g. "
++            "soundMixer.muted=yes or korvet.msxTapeInFile.fileName=/path/file.cas. "
++            "Throws if the object or the property does not exist.",
++            json{
++                { "type", "object" },
++                { "properties", {
++                    { "object",   { { "type", "string" }, { "description", "object name (e.g. soundMixer, korvet.diskA)" } } },
++                    { "property", { { "type", "string" }, { "description", "property name" } } },
++                    { "value",    { { "type", "string" }, { "description", "new value as string" } } },
++                }},
++                { "required", json::array({ "object", "property", "value" }) },
++            },
++            &Tool_EmuSetProperty
++        });
++
++        tools.push_back({
++            "emu_get_property",
++            "Read a configuration property of an emulator object. Returns found=false "
++            "if the object or property does not exist or the value is empty.",
++            json{
++                { "type", "object" },
++                { "properties", {
++                    { "object",   { { "type", "string" }, { "description", "object name" } } },
++                    { "property", { { "type", "string" }, { "description", "property name" } } },
++                }},
++                { "required", json::array({ "object", "property" }) },
++            },
++            &Tool_EmuGetProperty
++        });
++
+         tools.push_back({
+             "bp_list",
+             "List all breakpoints with index, address (hex), and type.",
